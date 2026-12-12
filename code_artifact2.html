@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>每日英文練習</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* 隱藏捲軸但保留捲動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 全域訊息提示框 (取代 alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 頂部固定導覽欄 -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          E
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">每日英文練習</h1>
+      </div>
+
+      <!-- 頂部功能按鈕區：上傳雲端、下載雲端、AI 設定 -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-upload-cloud" onclick="uploadToCloud()" class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition shadow-sm border bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>上傳雲端</span>
+        </button>
+
+        <button id="btn-download-cloud" onclick="downloadFromCloud()" class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition shadow-sm border bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>下載雲端</span>
+        </button>
+
+        <!-- AI 設定按鈕 -->
+        <button id="open-ai-modal-btn" onclick="openAiModal()" class="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition shadow-sm border bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200">
+          <span id="ai-status-dot" class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-amber-500"></span>
+          <span>AI</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 四大主分頁導覽列 -->
+    <nav class="bg-white border-t border-slate-100">
+      <div class="max-w-4xl mx-auto px-2 sm:px-4 grid grid-cols-4 gap-1 py-1.5">
+        <button onclick="switchMainTab('vocab')" id="tab-btn-vocab" class="main-tab-btn py-2 px-2 rounded-lg text-sm font-semibold transition text-center bg-indigo-50 text-indigo-700">
+          單字庫
+        </button>
+        <button onclick="switchMainTab('en-essay')" id="tab-btn-en-essay" class="main-tab-btn py-2 px-2 rounded-lg text-sm font-semibold transition text-center text-slate-600 hover:bg-slate-50">
+          英文短文
+        </button>
+        <button onclick="switchMainTab('zh-essay')" id="tab-btn-zh-essay" class="main-tab-btn py-2 px-2 rounded-lg text-sm font-semibold transition text-center text-slate-600 hover:bg-slate-50">
+          中文短文
+        </button>
+        <button onclick="switchMainTab('grammar')" id="tab-btn-grammar" class="main-tab-btn py-2 px-2 rounded-lg text-sm font-semibold transition text-center text-slate-600 hover:bg-slate-50">
+          文法庫
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 pb-16">
+
+    <!-- ==================== 分頁一：單字庫 ==================== -->
+    <section id="section-vocab" class="main-section">
+      <!-- 凍結在頂部的三部分子選單 (緊接在 header 高度 106px 下方) -->
+      <div class="sticky top-[105px] z-30 bg-slate-50/95 backdrop-blur-sm py-3 border-b border-slate-200 -mx-4 px-4 mb-5">
+        <div class="grid grid-cols-3 gap-2 bg-slate-200/80 p-1 rounded-xl">
+          <button onclick="switchVocabSubTab('daily')" id="subtab-btn-daily" class="vocab-sub-btn py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm">
+            每日新詞
+          </button>
+          <button onclick="switchVocabSubTab('input')" id="subtab-btn-input" class="vocab-sub-btn py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+            單字輸入
+          </button>
+          <button onclick="switchVocabSubTab('list')" id="subtab-btn-list" class="vocab-sub-btn py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+            <span>單字庫清單</span>
+            <span id="vocab-count-badge" class="px-1.5 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-700 font-bold">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1.1 每日新詞 -->
+      <div id="vocab-sub-daily" class="vocab-sub-section space-y-5 animate-fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">每日新詞 5 題挑戰</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">每次生成 5 個不與單字庫重複的實用新詞，不限次數隨時練習。</p>
+          </div>
+          <button onclick="generateDailyNewWords()" id="btn-gen-daily" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm shrink-0 flex items-center justify-center gap-2">
+            <span>產生 5 個新詞</span>
+          </button>
+        </div>
+
+        <!-- 每日新詞測驗互動區 -->
+        <div id="daily-quiz-container" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm min-h-[260px] flex flex-col justify-center">
+          <div class="text-center text-slate-400 py-8">
+            <p class="text-sm">點擊上方「產生 5 個新詞」開始今日單字測驗</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.2 單字輸入 -->
+      <div id="vocab-sub-input" class="vocab-sub-section hidden space-y-5 animate-fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-1">查詢與新增單字</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mb-4">輸入英文單字，AI 將立即帶出中文翻譯與實用例句。</p>
+          
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="vocab-direct-input" placeholder="請輸入英文單字，例如：resilient" class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base" onkeydown="if(event.key==='Enter') lookupWord('vocab-direct-input', 'vocab-direct-result')" />
+            <button onclick="lookupWord('vocab-direct-input', 'vocab-direct-result')" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm shrink-0">
+              查詢單字
+            </button>
+          </div>
+
+          <!-- 查詢結果顯示區 -->
+          <div id="vocab-direct-result" class="mt-5"></div>
+        </div>
+      </div>
+
+      <!-- 1.3 單字庫清單 -->
+      <div id="vocab-sub-list" class="vocab-sub-section hidden space-y-6 animate-fade-in">
+        
+        <!-- 上半部：今日複習測驗區 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900">今日複習測驗區</h2>
+                <span id="due-review-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">待測驗 0 題</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">記憶規則：連續測驗 3 天 ➔ 隔 3 天測驗 ➔ 再隔 3 天測驗通過即畢業刪除（答錯則重頭連測 3 天）。</p>
+            </div>
+            <!-- 測試用：模擬推進一天 -->
+            <div class="flex items-center gap-2">
+              <span id="sim-date-label" class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">模擬日期：今天</span>
+              <button onclick="advanceSimulatedDay()" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700 transition" title="將系統時間往後推進 1 天，以測試跨日複習排程">
+                +1 天 (測試排程)
+              </button>
+            </div>
+          </div>
+
+          <div id="srs-quiz-container">
+            <!-- 動態渲染複習測驗或完成狀態 -->
+          </div>
+        </div>
+
+        <!-- 下半部：單字庫完整清單 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900">單字庫完整清單</h3>
+            <span id="total-vocab-text" class="text-xs text-slate-500">共 0 個單字</span>
+          </div>
+          <div id="vocab-full-list" class="divide-y divide-slate-100">
+            <!-- 動態渲染單字列表 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 分頁二：英文短文 ==================== -->
+    <section id="section-en-essay" class="main-section hidden pt-5 space-y-5 animate-fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">英文短文閱讀與解析</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">隨機生成約 30 字多元主題實用短文（生活、政治、經濟、天文、地理、歷史、時事）。</p>
+          </div>
+          <button onclick="generateEnglishEssay()" id="btn-gen-en-essay" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm shrink-0">
+            短文生成
+          </button>
+        </div>
+
+        <!-- 短文顯示區 -->
+        <div id="en-essay-box" class="hidden mt-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between mb-2.5">
+            <span id="en-essay-topic" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-700">主題</span>
+            <span id="en-essay-wordcount" class="text-xs text-slate-400"></span>
+          </div>
+          <p id="en-essay-text" class="text-base sm:text-lg leading-relaxed text-slate-800 font-medium"></p>
+
+          <div class="mt-4 pt-4 border-t border-slate-200 flex justify-end">
+            <button onclick="analyzeEnglishEssay()" id="btn-analyze-en-essay" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition shadow-sm">
+              翻譯及重點
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 英文短文：翻譯及重點展開區 -->
+      <div id="en-essay-analysis" class="hidden space-y-5 animate-fade-in">
+        <!-- 1. 中文翻譯 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">中文翻譯</h3>
+          <p id="en-essay-translation" class="text-base text-slate-800 leading-relaxed"></p>
+        </div>
+
+        <!-- 2 & 3. 重要英文單字與重要英文文法 (可勾選儲存) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 mb-3">重要英文單字（勾選以存入單字庫）</h3>
+            <div id="en-essay-vocab-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100">
+            <h3 class="text-base font-bold text-slate-900 mb-3">重要英文文法（勾選以存入文法庫）</h3>
+            <div id="en-essay-grammar-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- 勾選後顯示儲存鍵 -->
+          <div id="en-essay-save-bar" class="hidden pt-4 border-t border-slate-200 flex items-center justify-between bg-indigo-50/70 -mx-5 -mb-5 sm:-mx-6 sm:-mb-6 p-4 sm:px-6 rounded-b-2xl">
+            <span id="en-essay-selected-count" class="text-sm font-medium text-indigo-900">已選擇 0 個項目</span>
+            <button onclick="saveSelectedFromEnEssay()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+              儲存
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. 內嵌單字輸入區 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h3 class="text-base font-bold text-slate-900 mb-1">單字輸入</h3>
+          <p class="text-xs text-slate-500 mb-3">閱讀時遇到其他不熟的單字？直接在此輸入查詢並加入單字庫。</p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="en-essay-word-input" placeholder="輸入英文單字..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" onkeydown="if(event.key==='Enter') lookupWord('en-essay-word-input', 'en-essay-word-result')" />
+            <button onclick="lookupWord('en-essay-word-input', 'en-essay-word-result')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold transition shrink-0">
+              查詢單字
+            </button>
+          </div>
+          <div id="en-essay-word-result" class="mt-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁三：中文短文 ==================== -->
+    <section id="section-zh-essay" class="main-section hidden pt-5 space-y-5 animate-fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">中文短文翻譯實戰</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">生成約 30 字多元主題中文短文，練習中翻英並獲得 AI 專業批改。</p>
+          </div>
+          <button onclick="generateChineseEssay()" id="btn-gen-zh-essay" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm shrink-0">
+            短文生成
+          </button>
+        </div>
+
+        <!-- 中文短文與使用者翻譯輸入區 -->
+        <div id="zh-essay-box" class="hidden mt-4 space-y-4">
+          <div class="p-5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <span id="zh-essay-topic" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-700">主題</span>
+            </div>
+            <p id="zh-essay-text" class="text-base sm:text-lg leading-relaxed text-slate-800 font-medium"></p>
+          </div>
+
+          <div>
+            <label for="zh-user-translation" class="block text-sm font-semibold text-slate-700 mb-1.5">請輸入您的英文翻譯：</label>
+            <textarea id="zh-user-translation" rows="3" placeholder="在此輸入您的英文翻譯..." class="w-full p-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base"></textarea>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="reviewChineseTranslation()" id="btn-review-zh-essay" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition shadow-sm">
+              翻譯及重點
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中文短文：AI 批改與重點展開區 -->
+      <div id="zh-essay-analysis" class="hidden space-y-5 animate-fade-in">
+        
+        <!-- 1. 修改建議 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <h3 class="text-base font-bold text-slate-900">AI 修改建議與參考譯文</h3>
+          
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-1">推薦修正譯文</div>
+            <p id="zh-corrected-en" class="text-base font-semibold text-emerald-950 leading-relaxed"></p>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">詳細批改與用字點評</div>
+            <div id="zh-feedback-detail" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+          </div>
+        </div>
+
+        <!-- 2 & 3. 重要英文單字與重要英文文法 (可勾選儲存) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 mb-3">重要英文單字（勾選以存入單字庫）</h3>
+            <div id="zh-essay-vocab-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100">
+            <h3 class="text-base font-bold text-slate-900 mb-3">重要英文文法（勾選以存入文法庫）</h3>
+            <div id="zh-essay-grammar-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- 勾選後顯示儲存鍵 -->
+          <div id="zh-essay-save-bar" class="hidden pt-4 border-t border-slate-200 flex items-center justify-between bg-indigo-50/70 -mx-5 -mb-5 sm:-mx-6 sm:-mb-6 p-4 sm:px-6 rounded-b-2xl">
+            <span id="zh-essay-selected-count" class="text-sm font-medium text-indigo-900">已選擇 0 個項目</span>
+            <button onclick="saveSelectedFromZhEssay()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+              儲存
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. 針對點評追問對話框 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h3 class="text-base font-bold text-slate-900 mb-1">對點評有疑問？即時發問</h3>
+          <p class="text-xs text-slate-500 mb-3">針對上方的修改建議、單字或文法差異提出問題，AI 將即時為您解答。</p>
+          
+          <div id="zh-qa-history" class="space-y-3 mb-4 max-h-80 overflow-y-auto"></div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="zh-followup-input" placeholder="例如：為什麼這裡用過去完成式比較好？" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" onkeydown="if(event.key==='Enter') askFollowupQuestion()" />
+            <button onclick="askFollowupQuestion()" id="btn-ask-followup" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shrink-0">
+              送出問題
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. 內嵌單字輸入區 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h3 class="text-base font-bold text-slate-900 mb-1">單字輸入</h3>
+          <p class="text-xs text-slate-500 mb-3">輸入想查詢的新單字，立即帶出翻譯與例句並可加入單字庫。</p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="zh-essay-word-input" placeholder="輸入英文單字..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" onkeydown="if(event.key==='Enter') lookupWord('zh-essay-word-input', 'zh-essay-word-result')" />
+            <button onclick="lookupWord('zh-essay-word-input', 'zh-essay-word-result')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold transition shrink-0">
+              查詢單字
+            </button>
+          </div>
+          <div id="zh-essay-word-result" class="mt-4"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 分頁四：文法庫 ==================== -->
+    <section id="section-grammar" class="main-section hidden pt-5 space-y-5 animate-fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">我的文法庫</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">收錄從英文短文與中文短文儲存的重要文法句型與規則。</p>
+          </div>
+          <input type="text" id="grammar-search-input" oninput="renderGrammarList()" placeholder="搜尋文法標題或說明..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64" />
+        </div>
+
+        <div id="grammar-list-container" class="space-y-4">
+          <!-- 動態渲染文法清單 -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== AI 設定視窗 (僅提供 Gemini API Key 輸入) ==================== -->
+  <div id="ai-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Gemini API 設定</h3>
+        <button onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      
+      <div class="space-y-4">
+        <div>
+          <label for="gemini-api-key-input" class="block text-sm font-semibold text-slate-700 mb-1.5">Gemini API Key</label>
+          <input type="password" id="gemini-api-key-input" placeholder="AIzaSy..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeAiModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
+            取消
+          </button>
+          <button onclick="saveApiKey()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+            儲存
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JavaScript 核心邏輯 ==================== -->
+  <script>
+    // -------------------- 狀態與常數定義 --------------------
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzJdBq8touxSipn8gvPh2GNAJH4KESC_gp3_bY-7XNVBLnlpwiXxBuI7W2zG13RdXZ_/exec';
+
+    const STORAGE_KEYS = {
+      API_KEY: 'daily_en_gemini_api_key',
+      GAS_URL: 'daily_en_gas_url',
+      VOCAB: 'daily_en_vocab_list',
+      GRAMMAR: 'daily_en_grammar_list',
+      DAY_OFFSET: 'daily_en_day_offset'
+    };
+
+    const TOPICS = ['日常生活情境', '政治', '經濟', '天文', '地理', '歷史', '時事'];
+
+    let state = {
+      apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '',
+      gasUrl: localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL,
+      vocabList: JSON.parse(localStorage.getItem(STORAGE_KEYS.VOCAB) || '[]'),
+      grammarList: JSON.parse(localStorage.getItem(STORAGE_KEYS.GRAMMAR) || '[]'),
+      dayOffset: parseInt(localStorage.getItem(STORAGE_KEYS.DAY_OFFSET) || '0', 10),
+      
+      // 每日新詞測驗狀態
+      dailyQuiz: {
+        words: [],
+        currentIndex: 0,
+        answered: false,
+        selectedOption: null,
+        score: 0
+      },
+
+      // 單字庫複習測驗狀態
+      srsQuiz: {
+        currentWordId: null,
+        options: [],
+        answered: false,
+        selectedOption: null
+      },
+
+      // 英文短文暫存狀態
+      enEssay: {
+        topic: '',
+        text: '',
+        translation: '',
+        vocabs: [],
+        grammars: []
+      },
+
+      // 中文短文暫存狀態
+      zhEssay: {
+        topic: '',
+        text: '',
+        userTranslation: '',
+        correctedEn: '',
+        feedback: '',
+        vocabs: [],
+        grammars: [],
+        qaHistory: []
+      }
+    };
+
+    // -------------------- 初始化 --------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAiButtonUI();
+      updateVocabBadges();
+      renderVocabSubList();
+      renderGrammarList();
+      updateSimDateLabel();
+    });
+
+    // -------------------- 工具函式：日期計算 (YYYY-MM-DD) --------------------
+    function getLogicalDateString(offsetDays = 0) {
+      const now = new Date();
+      now.setDate(now.getDate() + state.dayOffset + offsetDays);
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function advanceSimulatedDay() {
+      state.dayOffset += 1;
+      localStorage.setItem(STORAGE_KEYS.DAY_OFFSET, state.dayOffset.toString());
+      updateSimDateLabel();
+      state.srsQuiz.currentWordId = null;
+      renderVocabSubList();
+      showToast(`已模擬推進 1 天（目前日期：${getLogicalDateString()}）`, 'info');
+    }
+
+    function updateSimDateLabel() {
+      const label = document.getElementById('sim-date-label');
+      if (state.dayOffset === 0) {
+        label.textContent = `日期：${getLogicalDateString()} (今天)`;
+      } else {
+        label.textContent = `模擬日期：${getLogicalDateString()} (+${state.dayOffset}天)`;
+      }
+    }
+
+    // -------------------- 工具函式：Toast 通知 --------------------
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-slate-700',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-indigo-600 text-white border-indigo-500'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-fade-in ${colors[type] || colors.success}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // -------------------- AI 設定視窗邏輯 --------------------
+    function openAiModal() {
+      document.getElementById('gemini-api-key-input').value = state.apiKey;
+      document.getElementById('ai-modal').classList.remove('hidden');
+    }
+
+    function closeAiModal() {
+      document.getElementById('ai-modal').classList.add('hidden');
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('gemini-api-key-input').value.trim();
+      state.apiKey = val;
+      localStorage.setItem(STORAGE_KEYS.API_KEY, val);
+      updateAiButtonUI();
+      closeAiModal();
+      if (val) {
+        showToast('Gemini API Key 已儲存並連線');
+      } else {
+        showToast('已清除 API Key', 'info');
+      }
+    }
+
+    function updateAiButtonUI() {
+      const btn = document.getElementById('open-ai-modal-btn');
+      const dot = document.getElementById('ai-status-dot');
+      if (state.apiKey) {
+        btn.className = 'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition shadow-sm border bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100';
+        dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500';
+      } else {
+        btn.className = 'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition shadow-sm border bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200';
+        dot.className = 'w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-amber-500';
+      }
+    }
+
+    // -------------------- 雲端備份與還原 (Google Sheets) --------------------
+    async function uploadToCloud() {
+      const targetUrl = state.gasUrl || DEFAULT_GAS_URL;
+      const btn = document.getElementById('btn-upload-cloud');
+      const originalHtml = btn.innerHTML;
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full"></span><span>上傳中...</span>`;
+
+      try {
+        const response = await fetch(targetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            vocabList: state.vocabList,
+            grammarList: state.grammarList
+          })
+        });
+
+        const result = await response.json();
+        if (result.status === 'success') {
+          showToast(`上傳雲端成功！已備份 ${state.vocabList.length} 個單字與 ${state.grammarList.length} 項文法`);
+        } else {
+          throw new Error(result.message || '雲端寫入失敗');
+        }
+      } catch (err) {
+        showToast(`上傳失敗：${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    async function downloadFromCloud() {
+      const targetUrl = state.gasUrl || DEFAULT_GAS_URL;
+      const btn = document.getElementById('btn-download-cloud');
+      const originalHtml = btn.innerHTML;
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin inline-block w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full"></span><span>下載中...</span>`;
+
+      try {
+        const response = await fetch(targetUrl, { method: 'GET' });
+        const result = await response.json();
+
+        if (result.status === 'success') {
+          if (Array.isArray(result.vocabList)) {
+            state.vocabList = result.vocabList;
+            saveVocabList();
+          }
+          if (Array.isArray(result.grammarList)) {
+            state.grammarList = result.grammarList;
+            saveGrammarList();
+          }
+
+          state.srsQuiz.currentWordId = null;
+          renderVocabSubList();
+          renderGrammarList();
+          showToast(`下載成功！已還原 ${state.vocabList.length} 個單字與 ${state.grammarList.length} 項文法`);
+        } else {
+          throw new Error(result.message || '雲端讀取失敗');
+        }
+      } catch (err) {
+        showToast(`下載失敗：${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    // -------------------- Gemini API 核心呼叫函式 --------------------
+    async function callGemini(prompt, expectJson = false) {
+      if (!state.apiKey) {
+        openAiModal();
+        throw new Error('請先點擊右上角「AI」按鈕輸入 Gemini API Key');
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+      const body = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7
+        }
+      };
+
+      if (expectJson) {
+        body.generationConfig.responseMimeType = 'application/json';
+      }
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        const errMsg = data?.error?.message || 'Gemini API 請求失敗，請檢查 API Key 是否正確';
+        throw new Error(errMsg);
+      }
+
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('AI 未回傳有效內容');
+
+      if (expectJson) {
+        try {
+          return JSON.parse(text);
+        } catch (e) {
+          const cleaned = text.replace(/```json\n?|```/g, '').trim();
+          return JSON.parse(cleaned);
+        }
+      }
+      return text;
+    }
+
+    // -------------------- 分頁切換邏輯 --------------------
+    function switchMainTab(tabName) {
+      document.querySelectorAll('.main-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        btn.className = 'main-tab-btn py-2 px-2 rounded-lg text-sm font-semibold transition text-center text-slate-600 hover:bg-slate-50';
+      });
+      document.getElementById(`tab-btn-${tabName}`).className = 'main-tab-btn py-2 px-2 rounded-lg text-sm font-semibold transition text-center bg-indigo-50 text-indigo-700';
+
+      if (tabName === 'vocab') {
+        renderVocabSubList();
+      } else if (tabName === 'grammar') {
+        renderGrammarList();
+      }
+    }
+
+    function switchVocabSubTab(subName) {
+      document.querySelectorAll('.vocab-sub-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`vocab-sub-${subName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.vocab-sub-btn').forEach(btn => {
+        btn.className = 'vocab-sub-btn py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+      });
+      document.getElementById(`subtab-btn-${subName}`).className = 'vocab-sub-btn py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm flex items-center justify-center gap-1.5';
+
+      if (subName === 'list') {
+        renderVocabSubList();
+      }
+    }
+
+    // -------------------- 單字庫資料存取與 SRS 演算法 --------------------
+    function saveVocabList() {
+      localStorage.setItem(STORAGE_KEYS.VOCAB, JSON.stringify(state.vocabList));
+      updateVocabBadges();
+    }
+
+    function updateVocabBadges() {
+      document.getElementById('vocab-count-badge').textContent = state.vocabList.length;
+      const dueCount = getDueVocabWords().length;
+      document.getElementById('due-review-badge').textContent = `待測驗 ${dueCount} 題`;
+    }
+
+    function addWordToVocab(wordObj) {
+      const normalized = wordObj.word.trim().toLowerCase();
+      const exists = state.vocabList.some(item => item.word.toLowerCase() === normalized);
+      if (exists) {
+        showToast(`「${wordObj.word}」已經在單字庫清單中了`, 'info');
+        return false;
+      }
+
+      const today = getLogicalDateString(0);
+      const newEntry = {
+        id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        word: wordObj.word.trim(),
+        phonetic: wordObj.phonetic || '',
+        meaning: wordObj.meaning.trim(),
+        example: wordObj.example || '',
+        // SRS 記憶狀態：
+        // stage: 'consecutive' (連續3天階段) | 'gap1' (第一次隔3天) | 'gap2' (第二次隔3天)
+        stage: 'consecutive',
+        consecutiveDaysPassed: 0, // 0, 1, 2 -> 第3天(passed===2)答對時進入 gap1
+        nextReviewDate: today,    // 儲存當天即為第 1 天測驗
+        lastReviewedDate: null
+      };
+
+      state.vocabList.unshift(newEntry);
+      saveVocabList();
+      showToast(`已將「${newEntry.word}」加入單字庫清單！`);
+      return true;
+    }
+
+    function deleteVocabWord(id) {
+      state.vocabList = state.vocabList.filter(w => w.id !== id);
+      if (state.srsQuiz.currentWordId === id) {
+        state.srsQuiz.currentWordId = null;
+      }
+      saveVocabList();
+      renderVocabSubList();
+      showToast('已刪除單字', 'info');
+    }
+
+    // 取得今日需要測驗的單字
+    function getDueVocabWords() {
+      const today = getLogicalDateString(0);
+      return state.vocabList.filter(item => item.nextReviewDate <= today);
+    }
+
+    // 處理單字庫測驗答題結果 (嚴格執行使用者規定的 3天連續 -> 隔3天 -> 再隔3天 -> 畢業刪除)
+    function processSrsAnswer(wordId, isCorrect) {
+      const idx = state.vocabList.findIndex(w => w.id === wordId);
+      if (idx === -1) return;
+
+      const item = state.vocabList[idx];
+      const today = getLogicalDateString(0);
+
+      if (!isCorrect) {
+        // 答錯：重置為新儲存的單字，重新連續進行三天的測驗（今天算重測第1天，或明天起連測3天，這裡設為明天起重新連測3天，避免同日無限鬼打牆，同時保留進度說明）
+        item.stage = 'consecutive';
+        item.consecutiveDaysPassed = 0;
+        item.lastReviewedDate = today;
+        item.nextReviewDate = getLogicalDateString(1); // 明天開始重新連續 3 天
+        saveVocabList();
+        return '答錯了！已重置為新單字狀態，明天起將重新進行連續 3 天的測驗。';
+      }
+
+      // 答對的情況：
+      item.lastReviewedDate = today;
+
+      if (item.stage === 'consecutive') {
+        item.consecutiveDaysPassed += 1;
+        if (item.consecutiveDaysPassed < 3) {
+          // 尚未滿 3 天，明天繼續連續測驗
+          item.nextReviewDate = getLogicalDateString(1);
+          saveVocabList();
+          return `答對了！已完成連續測驗第 ${item.consecutiveDaysPassed}/3 天，明天將繼續測驗。`;
+        } else {
+          // 第 3 天測驗答對 -> 隔 3 天後再重新測驗
+          item.stage = 'gap1';
+          item.nextReviewDate = getLogicalDateString(3);
+          saveVocabList();
+          return '太棒了！連續 3 天測驗全數通過，將於 3 天後進行第一次間隔複習。';
+        }
+      } else if (item.stage === 'gap1') {
+        // 第一次隔 3 天測驗又答對 -> 再隔 3 天後重新測驗
+        item.stage = 'gap2';
+        item.nextReviewDate = getLogicalDateString(3);
+        saveVocabList();
+        return '答對了！第一次間隔複習通過，將於 3 天後進行最終複習。';
+      } else if (item.stage === 'gap2') {
+        // 第二次隔 3 天測驗又答對 -> 直接把單字刪除（畢業）
+        const wordName = item.word;
+        state.vocabList.splice(idx, 1);
+        saveVocabList();
+        return `恭喜！「${wordName}」已通過所有記憶考驗，自動從單字庫畢業並移除！`;
+      }
+    }
+
+    // ==================== 1.1 每日新詞測驗邏輯 ====================
+    async function generateDailyNewWords() {
+      const btn = document.getElementById('btn-gen-daily');
+      const container = document.getElementById('daily-quiz-container');
+      const existingWords = state.vocabList.map(w => w.word).join(', ');
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span><span>生成中...</span>`;
+      container.innerHTML = `<div class="text-center py-12 text-slate-500 text-sm">正在為您挑選 5 個不重複的實用新詞...</div>`;
+
+      try {
+        const prompt = `請提供 5 個實用且常見的英文單字（適合日常對話、職場或新聞閱讀）。
+絕對不要包含以下已存在的單字：[${existingWords}]。
+請嚴格以 JSON 陣列格式回傳，陣列包含 5 個物件，每個物件格式如下：
+{
+  "word": "英文單字",
+  "phonetic": "KK或IPA音標與詞性，例如 /rɪˈzɪljənt/ (adj.)",
+  "meaning": "最核心準確的繁體中文翻譯",
+  "distractors": ["錯誤的中文翻譯干擾項1", "錯誤的中文翻譯干擾項2"],
+  "example": "一句實用的英文例句（附繁體中文翻譯）"
+}`;
+
+        const words = await callGemini(prompt, true);
+        if (!Array.isArray(words) || words.length === 0) throw new Error('回傳格式錯誤');
+
+        // 為每題準備打亂順序的前 3 個選項 + 第 4 個固定「解答」
+        state.dailyQuiz.words = words.slice(0, 5).map(w => {
+          const threeChoices = [w.meaning, ...(w.distractors || ['無關選項A', '無關選項B']).slice(0, 2)];
+          // 洗牌前三個選項
+          for (let i = threeChoices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [threeChoices[i], threeChoices[j]] = [threeChoices[j], threeChoices[i]];
+          }
+          return {
+            ...w,
+            options: [...threeChoices, '解答']
+          };
+        });
+
+        state.dailyQuiz.currentIndex = 0;
+        state.dailyQuiz.answered = false;
+        state.dailyQuiz.selectedOption = null;
+        state.dailyQuiz.score = 0;
+
+        renderDailyQuizCard();
+      } catch (err) {
+        container.innerHTML = `<div class="text-center py-8 text-rose-600 text-sm">${err.message}</div>`;
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>產生 5 個新詞</span>`;
+      }
+    }
+
+    function renderDailyQuizCard() {
+      const container = document.getElementById('daily-quiz-container');
+      const { words, currentIndex, answered, selectedOption } = state.dailyQuiz;
+
+      if (currentIndex >= words.length) {
+        container.innerHTML = `
+          <div class="text-center py-8 space-y-4 animate-fade-in">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-xl font-bold">✓</div>
+            <h3 class="text-lg font-bold text-slate-900">本輪 5 個新詞練習完成！</h3>
+            <p class="text-sm text-slate-500">答對題數：${state.dailyQuiz.score} / ${words.length} 題</p>
+            <button onclick="generateDailyNewWords()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+              再產生 5 個新詞
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const q = words[currentIndex];
+      const isCorrect = selectedOption === q.meaning;
+
+      let optionsHtml = q.options.map((opt, idx) => {
+        let btnStyle = 'border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-800';
+        if (answered) {
+          if (opt === q.meaning) {
+            btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+          } else if (opt === selectedOption) {
+            btnStyle = 'border-rose-400 bg-rose-50 text-rose-900';
+          } else {
+            btnStyle = 'border-slate-100 bg-slate-50 text-slate-400';
+          }
+        } else if (idx === 3) {
+          // 第 4 個選項「解答」
+          btnStyle = 'border-amber-200 bg-amber-50/60 hover:bg-amber-100/70 text-amber-800 font-medium';
+        }
+
+        return `
+          <button onclick="selectDailyQuizOption(${idx})" ${answered ? 'disabled' : ''} class="w-full text-left px-4 py-3.5 rounded-xl border-2 transition text-sm sm:text-base flex items-center justify-between ${btnStyle}">
+            <span><span class="inline-block w-6 font-bold text-slate-400">${idx + 1}.</span> ${opt}</span>
+            ${answered && opt === q.meaning ? '<span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">正確答案</span>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      let feedbackHtml = '';
+      if (answered) {
+        const statusBanner = selectedOption === '解答'
+          ? `<div class="text-amber-800 font-semibold text-sm">已顯示解答：</div>`
+          : isCorrect
+            ? `<div class="text-emerald-700 font-bold text-sm">答對了！</div>`
+            : `<div class="text-rose-700 font-bold text-sm">答錯了！正確答案是：</div>`;
+
+        feedbackHtml = `
+          <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 animate-fade-in">
+            ${statusBanner}
+            <div>
+              <div class="text-base font-bold text-slate-900">${q.word} — ${q.meaning}</div>
+              <div class="text-xs sm:text-sm text-slate-600 mt-1">${q.example}</div>
+            </div>
+            <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+              <button onclick="dailyNextStep(true)" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                加入單字庫清單（並進入下一題）
+              </button>
+              <button onclick="dailyNextStep(false)" class="py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition">
+                直接下一題
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="animate-fade-in">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-3">
+            <span>第 ${currentIndex + 1} / ${words.length} 題</span>
+            <span>點擊選項作答</span>
+          </div>
+          <div class="mb-5">
+            <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">${q.word}</h3>
+            <p class="text-sm text-slate-500 mt-1">${q.phonetic || ''}</p>
+          </div>
+          <div class="space-y-2.5">
+            ${optionsHtml}
+          </div>
+          ${feedbackHtml}
+        </div>
+      `;
+    }
+
+    function selectDailyQuizOption(optionIndex) {
+      if (state.dailyQuiz.answered) return;
+      const q = state.dailyQuiz.words[state.dailyQuiz.currentIndex];
+      const chosen = q.options[optionIndex];
+      state.dailyQuiz.answered = true;
+      state.dailyQuiz.selectedOption = chosen;
+      if (chosen === q.meaning) {
+        state.dailyQuiz.score += 1;
+      }
+      renderDailyQuizCard();
+    }
+
+    function dailyNextStep(shouldSave) {
+      const q = state.dailyQuiz.words[state.dailyQuiz.currentIndex];
+      if (shouldSave) {
+        addWordToVocab(q);
+      }
+      state.dailyQuiz.currentIndex += 1;
+      state.dailyQuiz.answered = false;
+      state.dailyQuiz.selectedOption = null;
+      renderDailyQuizCard();
+    }
+
+    // ==================== 共用單字查詢功能 (單字輸入 / 英文短文 / 中文短文) ====================
+    const lookupCache = {};
+
+    async function lookupWord(inputId, resultContainerId) {
+      const inputEl = document.getElementById(inputId);
+      const resEl = document.getElementById(resultContainerId);
+      const queryWord = inputEl.value.trim();
+
+      if (!queryWord) {
+        showToast('請先輸入英文單字', 'info');
+        return;
+      }
+
+      resEl.innerHTML = `<div class="text-sm text-slate-500 py-3">正在查詢「${queryWord}」的翻譯與例句...</div>`;
+
+      try {
+        const prompt = `請查詢英文單字或片語 "${queryWord}"，並嚴格回傳 JSON 物件格式：
+{
+  "word": "標準拼寫的英文單字",
+  "phonetic": "音標與詞性",
+  "meaning": "繁體中文翻譯（簡潔準確）",
+  "example": "一句實用英文例句及繁體中文翻譯"
+}`;
+        const data = await callGemini(prompt, true);
+        const cacheKey = `${resultContainerId}_${Date.now()}`;
+        lookupCache[cacheKey] = data;
+
+        resEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2.5 animate-fade-in">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <span class="text-lg font-bold text-slate-900">${data.word}</span>
+                <span class="text-xs text-slate-500 ml-2">${data.phonetic || ''}</span>
+              </div>
+              <span class="text-base font-bold text-indigo-700">${data.meaning}</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">${data.example}</p>
+            <div class="pt-1 flex justify-end">
+              <button onclick="addCachedWordToVocab('${cacheKey}', this)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                加入單字庫清單
+              </button>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        resEl.innerHTML = `<div class="text-sm text-rose-600 py-2">${err.message}</div>`;
+      }
+    }
+
+    function addCachedWordToVocab(cacheKey, btnEl) {
+      const wordObj = lookupCache[cacheKey];
+      if (!wordObj) return;
+      addWordToVocab(wordObj);
+      btnEl.textContent = '已加入單字庫';
+      btnEl.disabled = true;
+      btnEl.className = 'px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold cursor-default';
+    }
+
+    // ==================== 1.3 單字庫清單與今日複習測驗區 ====================
+    function renderVocabSubList() {
+      updateVocabBadges();
+      renderSrsQuizArea();
+      renderFullVocabList();
+    }
+
+    function renderSrsQuizArea() {
+      const container = document.getElementById('srs-quiz-container');
+      const dueWords = getDueVocabWords();
+
+      if (state.vocabList.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-sm text-slate-400">單字庫目前是空的，請先從「每日新詞」或「單字輸入」加入單字。</div>`;
+        return;
+      }
+
+      if (dueWords.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 bg-emerald-50/70 rounded-xl border border-emerald-200">
+            <p class="text-sm font-bold text-emerald-800">今日單字複習已全部完成！</p>
+            <p class="text-xs text-emerald-600 mt-1">可點擊右上角「+1 天 (測試排程)」模擬隔日複習。</p>
+          </div>
+        `;
+        return;
+      }
+
+      // 取得目前要測驗的單字
+      let currentWord = dueWords.find(w => w.id === state.srsQuiz.currentWordId);
+      if (!currentWord) {
+        currentWord = dueWords[0];
+        state.srsQuiz.currentWordId = currentWord.id;
+        state.srsQuiz.answered = false;
+        state.srsQuiz.selectedOption = null;
+        state.srsQuiz.options = buildSrsOptions(currentWord);
+      }
+
+      const stageLabel = getStageBadgeText(currentWord);
+      const { options, answered, selectedOption } = state.srsQuiz;
+
+      const optionsHtml = options.map((opt, idx) => {
+        let btnStyle = 'border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-800';
+        if (answered) {
+          if (opt === currentWord.meaning) {
+            btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+          } else if (opt === selectedOption) {
+            btnStyle = 'border-rose-400 bg-rose-50 text-rose-900';
+          } else {
+            btnStyle = 'border-slate-100 bg-slate-50 text-slate-400';
+          }
+        } else if (idx === 3) {
+          btnStyle = 'border-amber-200 bg-amber-50/60 hover:bg-amber-100/70 text-amber-800 font-medium';
+        }
+
+        return `
+          <button onclick="selectSrsOption(${idx})" ${answered ? 'disabled' : ''} class="w-full text-left px-4 py-3 rounded-xl border-2 transition text-sm flex items-center justify-between ${btnStyle}">
+            <span><span class="inline-block w-5 font-bold text-slate-400">${idx + 1}.</span> ${opt}</span>
+            ${answered && opt === currentWord.meaning ? '<span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">正確答案</span>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      let feedbackHtml = '';
+      if (answered) {
+        feedbackHtml = `
+          <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 animate-fade-in">
+            <div class="text-sm font-bold text-indigo-900">${state.srsQuiz.feedbackMessage}</div>
+            <div class="text-xs sm:text-sm text-slate-600">${currentWord.example || ''}</div>
+            <div class="pt-1 flex justify-end">
+              <button onclick="nextSrsQuestion()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                下一題複習
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-2xl font-bold text-slate-900">${currentWord.word}</span>
+              <span class="text-xs text-slate-500 ml-2">${currentWord.phonetic || ''}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+              ${stageLabel}
+            </span>
+          </div>
+          <div class="space-y-2">
+            ${optionsHtml}
+          </div>
+          ${feedbackHtml}
+        </div>
+      `;
+    }
+
+    function buildSrsOptions(targetWord) {
+      // 從單字庫其他單字抽干擾項，若單字庫不足 3 個則補預設中文干擾項
+      const fallbackDistractors = ['忽略；忽視', '暫時的；臨時的', '複雜的；精密的', '促進；提倡', '充足的；足夠的', '明顯的；顯著的'];
+      const otherMeanings = state.vocabList
+        .filter(w => w.id !== targetWord.id && w.meaning !== targetWord.meaning)
+        .map(w => w.meaning);
+
+      const pool = [...new Set([...otherMeanings, ...fallbackDistractors.filter(d => d !== targetWord.meaning)])];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+
+      const three = [targetWord.meaning, pool[0], pool[1]];
+      for (let i = three.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [three[i], three[j]] = [three[j], three[i]];
+      }
+      return [...three, '解答'];
+    }
+
+    function selectSrsOption(idx) {
+      if (state.srsQuiz.answered) return;
+      const word = state.vocabList.find(w => w.id === state.srsQuiz.currentWordId);
+      if (!word) return;
+
+      const chosen = state.srsQuiz.options[idx];
+      const isCorrect = chosen === word.meaning; // 點「解答」視為不會（算答錯重置）
+      const msg = processSrsAnswer(word.id, isCorrect);
+
+      state.srsQuiz.answered = true;
+      state.srsQuiz.selectedOption = chosen;
+      state.srsQuiz.feedbackMessage = msg;
+      renderVocabSubList();
+    }
+
+    function nextSrsQuestion() {
+      state.srsQuiz.currentWordId = null;
+      state.srsQuiz.answered = false;
+      state.srsQuiz.selectedOption = null;
+      renderVocabSubList();
+    }
+
+    function getStageBadgeText(item) {
+      if (item.stage === 'consecutive') {
+        return `連續測驗 第 ${item.consecutiveDaysPassed + 1}/3 天`;
+      } else if (item.stage === 'gap1') {
+        return '第一次間隔（隔 3 天複習）';
+      } else {
+        return '第二次間隔（最終複習）';
+      }
+    }
+
+    function renderFullVocabList() {
+      const container = document.getElementById('vocab-full-list');
+      document.getElementById('total-vocab-text').textContent = `共 ${state.vocabList.length} 個單字`;
+
+      if (state.vocabList.length === 0) {
+        container.innerHTML = `<div class="py-8 text-center text-sm text-slate-400">尚無儲存任何單字</div>`;
+        return;
+      }
+
+      container.innerHTML = state.vocabList.map(item => `
+        <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-base font-bold text-slate-900">${item.word}</span>
+              <span class="text-xs text-slate-400">${item.phonetic || ''}</span>
+              <span class="text-sm font-semibold text-indigo-700">${item.meaning}</span>
+            </div>
+            <p class="text-xs text-slate-600">${item.example || ''}</p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">${getStageBadgeText(item)}</span>
+              <span class="text-[11px] text-slate-400">下次測驗：${item.nextReviewDate}</span>
+            </div>
+          </div>
+          <button onclick="deleteVocabWord('${item.id}')" class="self-end sm:self-center px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition shrink-0">
+            刪除
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // ==================== 分頁二：英文短文邏輯 ====================
+    async function generateEnglishEssay() {
+      const btn = document.getElementById('btn-gen-en-essay');
+      const box = document.getElementById('en-essay-box');
+      const analysisBox = document.getElementById('en-essay-analysis');
+
+      const randomTopic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+
+      btn.disabled = true;
+      btn.textContent = '生成中...';
+      analysisBox.classList.add('hidden');
+
+      try {
+        const prompt = `請以「${randomTopic}」為主題，寫一段約 30 個英文單字（25～38 字之間）的實用英文短文，內容需自然、道地且具資訊性。
+請嚴格以 JSON 格式回傳：
+{
+  "topic": "${randomTopic}",
+  "essay": "英文短文內容"
+}`;
+        const data = await callGemini(prompt, true);
+        state.enEssay = {
+          topic: data.topic || randomTopic,
+          text: data.essay,
+          translation: '',
+          vocabs: [],
+          grammars: []
+        };
+
+        document.getElementById('en-essay-topic').textContent = `主題：${state.enEssay.topic}`;
+        const wc = state.enEssay.text.trim().split(/\s+/).length;
+        document.getElementById('en-essay-wordcount').textContent = `約 ${wc} 字`;
+        document.getElementById('en-essay-text').textContent = state.enEssay.text;
+        box.classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '短文生成';
+      }
+    }
+
+    async function analyzeEnglishEssay() {
+      if (!state.enEssay.text) return;
+      const btn = document.getElementById('btn-analyze-en-essay');
+      const analysisBox = document.getElementById('en-essay-analysis');
+
+      btn.disabled = true;
+      btn.textContent = '解析中...';
+
+      try {
+        const prompt = `請分析以下英文短文，提供繁體中文翻譯、3～5 個重要英文單字，以及 2～3 個重要英文文法重點：
+"${state.enEssay.text}"
+
+請嚴格以 JSON 格式回傳：
+{
+  "translation": "流暢的繁體中文翻譯",
+  "vocabs": [
+    {
+      "word": "英文單字（原型）",
+      "phonetic": "音標與詞性",
+      "meaning": "繁體中文翻譯",
+      "example": "實用英文例句及繁體中文翻譯"
+    }
+  ],
+  "grammars": [
+    {
+      "title": "文法句型或規則名稱",
+      "explanation": "清楚易懂的繁體中文文法說明",
+      "example": "結合短文或實用的例句（附中譯）"
+    }
+  ]
+}`;
+        const data = await callGemini(prompt, true);
+        state.enEssay.translation = data.translation || '';
+        state.enEssay.vocabs = data.vocabs || [];
+        state.enEssay.grammars = data.grammars || [];
+
+        document.getElementById('en-essay-translation').textContent = state.enEssay.translation;
+        renderSelectableItems('en-essay', state.enEssay.vocabs, state.enEssay.grammars);
+        analysisBox.classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '翻譯及重點';
+      }
+    }
+
+    // 共用渲染可勾選的單字與文法清單
+    function renderSelectableItems(prefix, vocabs, grammars) {
+      const vocabContainer = document.getElementById(`${prefix}-vocab-list`);
+      const grammarContainer = document.getElementById(`${prefix}-grammar-list`);
+      const saveBar = document.getElementById(`${prefix}-save-bar`);
+
+      saveBar.classList.add('hidden');
+
+      vocabContainer.innerHTML = vocabs.map((v, idx) => `
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+          <input type="checkbox" class="${prefix}-chk mt-1 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" data-type="vocab" data-index="${idx}" onchange="updateSelectionBar('${prefix}')" />
+          <div class="text-sm">
+            <div class="font-bold text-slate-900">${v.word} <span class="font-normal text-xs text-slate-400">${v.phonetic || ''}</span> — <span class="text-indigo-700">${v.meaning}</span></div>
+            <div class="text-xs text-slate-600 mt-1">${v.example}</div>
+          </div>
+        </label>
+      `).join('');
+
+      grammarContainer.innerHTML = grammars.map((g, idx) => `
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+          <input type="checkbox" class="${prefix}-chk mt-1 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" data-type="grammar" data-index="${idx}" onchange="updateSelectionBar('${prefix}')" />
+          <div class="text-sm">
+            <div class="font-bold text-slate-900">${g.title}</div>
+            <div class="text-xs text-slate-600 mt-1">${g.explanation}</div>
+            <div class="text-xs text-indigo-700 mt-1 font-medium">例：${g.example}</div>
+          </div>
+        </label>
+      `).join('');
+    }
+
+    function updateSelectionBar(prefix) {
+      const checked = document.querySelectorAll(`.${prefix}-chk:checked`);
+      const bar = document.getElementById(`${prefix}-save-bar`);
+      const countText = document.getElementById(`${prefix}-selected-count`);
+
+      if (checked.length > 0) {
+        bar.classList.remove('hidden');
+        countText.textContent = `已勾選 ${checked.length} 個項目`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function saveSelectedFromEnEssay() {
+      saveCheckedItems('en-essay', state.enEssay.vocabs, state.enEssay.grammars, '英文短文');
+    }
+
+    function saveSelectedFromZhEssay() {
+      saveCheckedItems('zh-essay', state.zhEssay.vocabs, state.zhEssay.grammars, '中文短文');
+    }
+
+    function saveCheckedItems(prefix, vocabs, grammars, sourceLabel) {
+      const checked = document.querySelectorAll(`.${prefix}-chk:checked`);
+      let savedVocabCount = 0;
+      let savedGrammarCount = 0;
+
+      checked.forEach(chk => {
+        const type = chk.dataset.type;
+        const idx = parseInt(chk.dataset.index, 10);
+        if (type === 'vocab' && vocabs[idx]) {
+          if (addWordToVocab(vocabs[idx])) savedVocabCount++;
+        } else if (type === 'grammar' && grammars[idx]) {
+          addGrammarToLibrary(grammars[idx], sourceLabel);
+          savedGrammarCount++;
+        }
+        chk.checked = false;
+      });
+
+      updateSelectionBar(prefix);
+      if (savedVocabCount > 0 || savedGrammarCount > 0) {
+        showToast(`儲存完成！新增 ${savedVocabCount} 個單字、${savedGrammarCount} 項文法`);
+      }
+    }
+
+    // ==================== 分頁三：中文短文邏輯 ====================
+    async function generateChineseEssay() {
+      const btn = document.getElementById('btn-gen-zh-essay');
+      const box = document.getElementById('zh-essay-box');
+      const analysisBox = document.getElementById('zh-essay-analysis');
+
+      const randomTopic = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+
+      btn.disabled = true;
+      btn.textContent = '生成中...';
+      analysisBox.classList.add('hidden');
+      document.getElementById('zh-user-translation').value = '';
+
+      try {
+        const prompt = `請以「${randomTopic}」為主題，寫一段約 30 個中文字（25～38 字之間）的實用繁體中文短文，適合用來練習中翻英。
+請嚴格以 JSON 格式回傳：
+{
+  "topic": "${randomTopic}",
+  "essay": "繁體中文短文內容"
+}`;
+        const data = await callGemini(prompt, true);
+        state.zhEssay = {
+          topic: data.topic || randomTopic,
+          text: data.essay,
+          userTranslation: '',
+          correctedEn: '',
+          feedback: '',
+          vocabs: [],
+          grammars: [],
+          qaHistory: []
+        };
+
+        document.getElementById('zh-essay-topic').textContent = `主題：${state.zhEssay.topic}`;
+        document.getElementById('zh-essay-text').textContent = state.zhEssay.text;
+        box.classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '短文生成';
+      }
+    }
+
+    async function reviewChineseTranslation() {
+      const userEn = document.getElementById('zh-user-translation').value.trim();
+      if (!userEn) {
+        showToast('請先輸入您的英文翻譯再點擊「翻譯及重點」', 'info');
+        return;
+      }
+
+      const btn = document.getElementById('btn-review-zh-essay');
+      const analysisBox = document.getElementById('zh-essay-analysis');
+
+      btn.disabled = true;
+      btn.textContent = '批改中...';
+
+      try {
+        const prompt = `你是一位專業英文寫作教師。請針對以下中文短文與學生的英文翻譯進行詳細批改：
+【中文原文】：${state.zhEssay.text}
+【學生英文翻譯】：${userEn}
+
+請嚴格以 JSON 格式回傳：
+{
+  "correctedEn": "修改後最自然道地的英文譯文",
+  "feedback": "針對學生譯文的具體修改建議、文法錯誤修正與用字精進點評（繁體中文）",
+  "vocabs": [
+    {
+      "word": "重點英文單字",
+      "phonetic": "音標與詞性",
+      "meaning": "繁體中文翻譯",
+      "example": "實用英文例句及繁體中文翻譯"
+    }
+  ],
+  "grammars": [
+    {
+      "title": "本題關鍵英文文法或句型",
+      "explanation": "清楚的繁體中文文法解析",
+      "example": "例句（附中譯）"
+    }
+  ]
+}`;
+        const data = await callGemini(prompt, true);
+        state.zhEssay.userTranslation = userEn;
+        state.zhEssay.correctedEn = data.correctedEn || '';
+        state.zhEssay.feedback = data.feedback || '';
+        state.zhEssay.vocabs = data.vocabs || [];
+        state.zhEssay.grammars = data.grammars || [];
+        state.zhEssay.qaHistory = [];
+
+        document.getElementById('zh-corrected-en').textContent = state.zhEssay.correctedEn;
+        document.getElementById('zh-feedback-detail').textContent = state.zhEssay.feedback;
+        document.getElementById('zh-qa-history').innerHTML = '';
+
+        renderSelectableItems('zh-essay', state.zhEssay.vocabs, state.zhEssay.grammars);
+        analysisBox.classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '翻譯及重點';
+      }
+    }
+
+    async function askFollowupQuestion() {
+      const inputEl = document.getElementById('zh-followup-input');
+      const question = inputEl.value.trim();
+      if (!question) return;
+
+      const btn = document.getElementById('btn-ask-followup');
+      const historyEl = document.getElementById('zh-qa-history');
+
+      inputEl.value = '';
+      btn.disabled = true;
+      btn.textContent = '回覆中...';
+
+      // 先顯示使用者的問題
+      state.zhEssay.qaHistory.push({ role: 'user', text: question });
+      renderQaHistory();
+
+      try {
+        const prompt = `以下是剛才的中翻英練習上下文：
+- 中文原文：${state.zhEssay.text}
+- 學生英文翻譯：${state.zhEssay.userTranslation}
+- AI 修正譯文：${state.zhEssay.correctedEn}
+- AI 點評內容：${state.zhEssay.feedback}
+
+現在學生針對這次點評提出問題：「${question}」
+請用親切、專業且簡潔的繁體中文直接回答學生的疑問。`;
+
+        const answer = await callGemini(prompt, false);
+        state.zhEssay.qaHistory.push({ role: 'ai', text: answer });
+        renderQaHistory();
+      } catch (err) {
+        state.zhEssay.qaHistory.push({ role: 'ai', text: `發生錯誤：${err.message}` });
+        renderQaHistory();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '送出問題';
+      }
+    }
+
+    function renderQaHistory() {
+      const historyEl = document.getElementById('zh-qa-history');
+      historyEl.innerHTML = state.zhEssay.qaHistory.map(msg => {
+        if (msg.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="bg-indigo-600 text-white text-sm px-4 py-2.5 rounded-2xl rounded-tr-xs max-w-[85%]">
+                ${msg.text}
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="flex justify-start">
+              <div class="bg-slate-100 text-slate-800 text-sm px-4 py-3 rounded-2xl rounded-tl-xs max-w-[90%] whitespace-pre-line leading-relaxed">
+                ${msg.text}
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+      historyEl.scrollTop = historyEl.scrollHeight;
+    }
+
+    // ==================== 分頁四：文法庫邏輯 ====================
+    function saveGrammarList() {
+      localStorage.setItem(STORAGE_KEYS.GRAMMAR, JSON.stringify(state.grammarList));
+    }
+
+    function addGrammarToLibrary(grammarObj, sourceLabel) {
+      const exists = state.grammarList.some(g => g.title === grammarObj.title);
+      if (exists) return;
+
+      state.grammarList.unshift({
+        id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        title: grammarObj.title,
+        explanation: grammarObj.explanation,
+        example: grammarObj.example,
+        source: sourceLabel,
+        createdAt: getLogicalDateString(0)
+      });
+      saveGrammarList();
+    }
+
+    function deleteGrammarItem(id) {
+      state.grammarList = state.grammarList.filter(g => g.id !== id);
+      saveGrammarList();
+      renderGrammarList();
+      showToast('已刪除文法項目', 'info');
+    }
+
+    function renderGrammarList() {
+      const container = document.getElementById('grammar-list-container');
+      const keyword = (document.getElementById('grammar-search-input')?.value || '').trim().toLowerCase();
+
+      const filtered = state.grammarList.filter(g =>
+        g.title.toLowerCase().includes(keyword) ||
+        g.explanation.toLowerCase().includes(keyword) ||
+        g.example.toLowerCase().includes(keyword)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">尚無符合的文法紀錄，可從「英文短文」或「中文短文」勾選儲存重要文法。</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(g => `
+        <div class="p-4 sm:p-5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-100 text-indigo-700 mb-1">${g.source} · ${g.createdAt}</span>
+              <h4 class="text-base font-bold text-slate-900">${g.title}</h4>
+            </div>
+            <button onclick="deleteGrammarItem('${g.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-100/70 transition shrink-0">
+              刪除
+            </button>
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">${g.explanation}</p>
+          <div class="p-3 rounded-lg bg-white border border-slate-200/80 text-xs sm:text-sm text-indigo-900 font-medium">
+            例句：${g.example}
+          </div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
